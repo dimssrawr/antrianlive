@@ -104,7 +104,36 @@
     }
 
     .widget.is-closed {
-      border-color: rgba(239, 68, 68, 0.45);
+      border-color: rgba(239, 68, 68, 0.65);
+      box-shadow: 0 16px 40px rgba(220, 38, 38, 0.25);
+    }
+
+    .closed-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 15px;
+      background: linear-gradient(90deg, #dc2626 0%, #b91c1c 100%);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .closed-banner.show {
+      display: flex;
+    }
+
+    .closed-banner-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .closed-banner-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
     }
 
     /* LIST */
@@ -223,7 +252,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 195px;
+      max-width: 245px;
     }
 
     .row.is-playing .name {
@@ -311,6 +340,10 @@
         <span class="closed-tag" id="closedBadge" style="display:none;">CLOSED</span>
       </div>
     </div>
+    <div class="closed-banner" id="closedBanner">
+      <span class="closed-banner-title">⛔ ANTRIAN CLOSE</span>
+      <span class="closed-banner-sub">Tidak menerima antrian baru</span>
+    </div>
     <div class="list" id="queueList"></div>
   </div>
 
@@ -319,6 +352,8 @@
     const isPreview = urlParams.get('preview') === '1';
     const roomParam = urlParams.get('room') ? `?room=${encodeURIComponent(urlParams.get('room'))}` : '';
     let currentState = null;
+    let lastSignature = '';
+    let loadedVersion = null;
 
     function escapeHtml(str) {
       return String(str || '')
@@ -350,6 +385,18 @@
     }
 
     function renderOverlay(state) {
+      if (state.appVersion) {
+        if (loadedVersion && loadedVersion !== state.appVersion) {
+          location.reload();
+          return;
+        }
+        loadedVersion = state.appVersion;
+      }
+
+      const sig = JSON.stringify({ settings: state.settings, queue: state.queue });
+      if (sig === lastSignature) return;
+      lastSignature = sig;
+
       currentState = state;
       const { settings, queue } = state;
       const widgetEl = document.getElementById('widget');
@@ -370,6 +417,7 @@
 
       widgetEl.classList.toggle('is-closed', isClosed);
       document.getElementById('closedBadge').style.display = isClosed ? 'inline-block' : 'none';
+      document.getElementById('closedBanner').classList.toggle('show', isClosed);
 
       const waitingEl = document.getElementById('waitingBadge');
       waitingEl.textContent = `${waitingCount} antri`;
@@ -462,14 +510,18 @@
       };
     }
 
-    // Fallback sinkronisasi ringan jika koneksi SSE sempat putus
-    setInterval(() => {
-      if (!es || es.readyState !== EventSource.OPEN) {
-        fetch(`/api/state${roomParam}`).then((r) => r.json()).then(renderOverlay).catch(() => {});
-      }
-    }, 4000);
+    function fetchLatestState() {
+      const sep = roomParam ? '&' : '?';
+      fetch(`/api/state${roomParam}${sep}_=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then(renderOverlay)
+        .catch(() => {});
+    }
 
-    fetch(`/api/state${roomParam}`).then((r) => r.json()).then(renderOverlay).catch(() => {});
+    // Sinkronisasi otomatis tiap 1.5 detik agar OBS tidak pernah macet
+    setInterval(fetchLatestState, 1500);
+
+    fetchLatestState();
     connectSSE();
   </script>
 </body>

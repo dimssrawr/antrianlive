@@ -1,5 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
+const APP_VERSION = "20261129-3";
+
 const DEFAULT_SETTINGS = {
   title: "Antrian main",
   wsLabel: "WS 9",
@@ -172,6 +174,7 @@ export class QueueRoom extends DurableObject {
 
   getPublicState(state) {
     return {
+      appVersion: APP_VERSION,
       settings: {
         ...state.settings,
         hasWebhookToken: Boolean(state.settings.webhookToken)
@@ -621,12 +624,18 @@ export default {
 
     if (pathname === "/" || pathname === "/admin") {
       const assetUrl = new URL("/admin.html", url.origin);
-      return env.ASSETS.fetch(new Request(assetUrl, request));
+      const res = await env.ASSETS.fetch(new Request(assetUrl, request));
+      const headers = new Headers(res.headers);
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+      return new Response(res.body, { status: res.status, headers });
     }
 
     if (pathname === "/overlay") {
       const assetUrl = new URL("/overlay.html", url.origin);
-      return env.ASSETS.fetch(new Request(assetUrl, request));
+      const res = await env.ASSETS.fetch(new Request(assetUrl, request));
+      const headers = new Headers(res.headers);
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+      return new Response(res.body, { status: res.status, headers });
     }
 
     return env.ASSETS.fetch(request);

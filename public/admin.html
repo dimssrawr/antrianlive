@@ -600,7 +600,22 @@
       showToast(nextClosed ? 'Antrian ditutup (CLOSED)' : 'Antrian dibuka kembali');
     }
 
+    let lastAdminSig = '';
+    let loadedVersion = null;
+
     function render(state) {
+      if (state.appVersion) {
+        if (loadedVersion && loadedVersion !== state.appVersion) {
+          location.reload();
+          return;
+        }
+        loadedVersion = state.appVersion;
+      }
+
+      const sig = JSON.stringify({ settings: state.settings, queue: state.queue, logs: state.logs });
+      if (sig === lastAdminSig) return;
+      lastAdminSig = sig;
+
       currentState = state;
       document.getElementById('webhookUrlBox').value = `${location.origin}/api/webhook/sociabuzz${roomQuery}`;
       document.getElementById('totalCount').textContent = state.queue.length;
@@ -705,13 +720,17 @@
       };
     }
 
-    setInterval(() => {
-      if (!es || es.readyState !== EventSource.OPEN) {
-        fetch(`/api/state${roomQuery}`).then((r) => r.json()).then(render).catch(() => {});
-      }
-    }, 4000);
+    function fetchLatestState() {
+      const sep = roomQuery ? '&' : '?';
+      fetch(`/api/state${roomQuery}${sep}_=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then(render)
+        .catch(() => {});
+    }
 
-    fetch(`/api/state${roomQuery}`).then((r) => r.json()).then(render);
+    setInterval(fetchLatestState, 2000);
+
+    fetchLatestState();
     connectSSE();
   </script>
 </body>
