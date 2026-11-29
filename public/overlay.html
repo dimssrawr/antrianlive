@@ -92,6 +92,21 @@
       border-radius: 6px;
     }
 
+    .closed-tag {
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .widget.is-closed {
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
     /* LIST */
     .list {
       display: flex;
@@ -293,6 +308,7 @@
       <div class="header-right">
         <span class="ws-tag" id="wsBadge" style="display:none;">WS 9</span>
         <span class="count-tag" id="waitingBadge">0 antri</span>
+        <span class="closed-tag" id="closedBadge" style="display:none;">CLOSED</span>
       </div>
     </div>
     <div class="list" id="queueList"></div>
@@ -350,7 +366,14 @@
 
       const safeQueue = Array.isArray(queue) ? queue : [];
       const waitingCount = safeQueue.filter((q) => q.status !== 'playing').length;
-      document.getElementById('waitingBadge').textContent = `${waitingCount} antri`;
+      const isClosed = Boolean(settings.isClosed);
+
+      widgetEl.classList.toggle('is-closed', isClosed);
+      document.getElementById('closedBadge').style.display = isClosed ? 'inline-block' : 'none';
+
+      const waitingEl = document.getElementById('waitingBadge');
+      waitingEl.textContent = `${waitingCount} antri`;
+      waitingEl.style.display = (isClosed && safeQueue.length === 0) ? 'none' : 'inline-block';
 
       if (safeQueue.length === 0) {
         widgetEl.classList.add('is-empty');

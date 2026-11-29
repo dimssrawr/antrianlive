@@ -10,6 +10,7 @@ const DEFAULT_SETTINGS = {
   minVipAmount: 50000,
   maxOverlayRows: 6,
   requireGameId: true,
+  isClosed: false,
   webhookToken: ""
 };
 
@@ -198,6 +199,24 @@ export class QueueRoom extends DurableObject {
 
   enqueueDonation(state, { supporter, amount, message, transactionId, source }) {
     const numericAmount = parseAmount(amount);
+
+    if (state.settings.isClosed) {
+      state.logs.unshift({
+        id: crypto.randomUUID(),
+        timestamp: Date.now(),
+        source,
+        transactionId: transactionId || null,
+        supporter: String(supporter || "Anonim"),
+        amount: numericAmount,
+        message: String(message || ""),
+        accepted: false,
+        tier: "closed",
+        note: "Antrian sedang CLOSED — donasi tidak masuk antrian"
+      });
+      state.logs = state.logs.slice(0, 50);
+      this.saveState(state);
+      return { accepted: false, reason: "Antrian sedang ditutup (CLOSED)" };
+    }
 
     if (transactionId) {
       const duplicate =
@@ -539,6 +558,7 @@ export class QueueRoom extends DurableObject {
           if (body.minVipAmount !== undefined) s.minVipAmount = Math.max(s.minOptesAmount, parseAmount(body.minVipAmount));
           if (body.maxOverlayRows !== undefined) s.maxOverlayRows = Math.min(15, Math.max(2, Number(body.maxOverlayRows) || 6));
           if (typeof body.requireGameId === "boolean") s.requireGameId = body.requireGameId;
+          if (typeof body.isClosed === "boolean") s.isClosed = body.isClosed;
           if (typeof body.webhookToken === "string") s.webhookToken = body.webhookToken.trim();
           this.saveState(state);
           return jsonResponse({ ok: true, state: this.getPublicState(state) });

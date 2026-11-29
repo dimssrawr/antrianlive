@@ -300,7 +300,8 @@
         <div class="card">
           <div class="section-head">
             <h2>Antrian (<span id="totalCount">0</span>)</h2>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-ghost btn-sm" id="closeToggleBtn" onclick="toggleClose()">Close</button>
               <button class="btn btn-ghost btn-sm" onclick="toggleManual()">+ Manual</button>
               <button class="btn btn-danger btn-sm" onclick="clearAll()">Reset</button>
               <button class="btn btn-next" onclick="nextPlayer()">Selesai &amp; Next</button>
@@ -593,10 +594,26 @@
       await postJson('/api/admin/clear-logs');
     }
 
+    async function toggleClose() {
+      const nextClosed = !Boolean(currentState?.settings?.isClosed);
+      await postJson('/api/admin/settings', { isClosed: nextClosed });
+      showToast(nextClosed ? 'Antrian ditutup (CLOSED)' : 'Antrian dibuka kembali');
+    }
+
     function render(state) {
       currentState = state;
       document.getElementById('webhookUrlBox').value = `${location.origin}/api/webhook/sociabuzz${roomQuery}`;
       document.getElementById('totalCount').textContent = state.queue.length;
+
+      const closeBtn = document.getElementById('closeToggleBtn');
+      const isClosed = Boolean(state.settings?.isClosed);
+      if (isClosed) {
+        closeBtn.textContent = 'Buka (CLOSED)';
+        closeBtn.className = 'btn btn-danger btn-sm';
+      } else {
+        closeBtn.textContent = 'Close';
+        closeBtn.className = 'btn btn-ghost btn-sm';
+      }
 
       if (!settingsLoaded) {
         const s = state.settings;

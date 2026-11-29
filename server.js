@@ -19,6 +19,7 @@ const DEFAULT_STATE = {
     minVipAmount: 50000,
     maxOverlayRows: 6,
     requireGameId: true,
+    isClosed: false,
     webhookToken: ''
   },
   queue: [],
@@ -199,6 +200,22 @@ function tierLabel(tier) {
 function enqueueDonation({ supporter, amount, message, transactionId, source }) {
   const numericAmount = parseAmount(amount);
   const { minHvAmount } = state.settings;
+
+  if (state.settings.isClosed) {
+    addLog({
+      source,
+      transactionId: transactionId || null,
+      supporter: String(supporter || 'Anonim'),
+      amount: numericAmount,
+      message: String(message || ''),
+      accepted: false,
+      tier: 'closed',
+      note: 'Antrian sedang CLOSED — donasi tidak masuk antrian'
+    });
+    saveState();
+    broadcastState();
+    return { accepted: false, reason: 'Antrian sedang ditutup (CLOSED)' };
+  }
 
   if (transactionId) {
     const duplicate = state.queue.some((q) => q.transactionId === transactionId) ||
@@ -596,6 +613,7 @@ const server = http.createServer(async (req, res) => {
         if (body.minVipAmount !== undefined) s.minVipAmount = Math.max(s.minOptesAmount, parseAmount(body.minVipAmount));
         if (body.maxOverlayRows !== undefined) s.maxOverlayRows = Math.min(15, Math.max(2, Number(body.maxOverlayRows) || 6));
         if (typeof body.requireGameId === 'boolean') s.requireGameId = body.requireGameId;
+        if (typeof body.isClosed === 'boolean') s.isClosed = body.isClosed;
         if (typeof body.webhookToken === 'string') s.webhookToken = body.webhookToken.trim();
 
         saveState();
