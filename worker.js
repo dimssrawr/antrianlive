@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = {
   minOptesAmount: 20000,
   minVipAmount: 50000,
   maxOverlayRows: 6,
+  requireGameId: true,
   webhookToken: ""
 };
 
@@ -230,6 +231,27 @@ export class QueueRoom extends DurableObject {
     }
 
     const parsed = parseDonationMessage(message);
+    if (state.settings.requireGameId && !parsed.gameId) {
+      state.logs.unshift({
+        id: crypto.randomUUID(),
+        timestamp: Date.now(),
+        source,
+        transactionId: transactionId || null,
+        supporter,
+        amount: numericAmount,
+        message,
+        accepted: false,
+        tier: "no_id",
+        note: "Tidak ada ID Game — dianggap donasi biasa (tidak masuk antrian)"
+      });
+      state.logs = state.logs.slice(0, 50);
+      this.saveState(state);
+      return {
+        accepted: false,
+        reason: "Tidak ada ID Game di pesan — dianggap donasi biasa (tidak masuk antrian)"
+      };
+    }
+
     const now = Date.now();
     const hasPlaying = state.queue.some((item) => item.status === "playing");
 
@@ -489,6 +511,7 @@ export class QueueRoom extends DurableObject {
           if (body.minOptesAmount !== undefined) s.minOptesAmount = Math.max(s.minHvAmount, parseAmount(body.minOptesAmount));
           if (body.minVipAmount !== undefined) s.minVipAmount = Math.max(s.minOptesAmount, parseAmount(body.minVipAmount));
           if (body.maxOverlayRows !== undefined) s.maxOverlayRows = Math.min(15, Math.max(2, Number(body.maxOverlayRows) || 6));
+          if (typeof body.requireGameId === "boolean") s.requireGameId = body.requireGameId;
           if (typeof body.webhookToken === "string") s.webhookToken = body.webhookToken.trim();
           this.saveState(state);
           return jsonResponse({ ok: true, state: this.getPublicState(state) });

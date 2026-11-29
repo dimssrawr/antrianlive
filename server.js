@@ -18,6 +18,7 @@ const DEFAULT_STATE = {
     minOptesAmount: 20000,
     minVipAmount: 50000,
     maxOverlayRows: 6,
+    requireGameId: true,
     webhookToken: ''
   },
   queue: [],
@@ -228,6 +229,25 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
   }
 
   const parsed = parseDonationMessage(message);
+  if (state.settings.requireGameId && !parsed.gameId) {
+    addLog({
+      source,
+      transactionId: transactionId || null,
+      supporter,
+      amount: numericAmount,
+      message,
+      accepted: false,
+      tier: 'no_id',
+      note: 'Tidak ada ID Game — dianggap donasi biasa (tidak masuk antrian)'
+    });
+    saveState();
+    broadcastState();
+    return {
+      accepted: false,
+      reason: 'Tidak ada ID Game di pesan — dianggap donasi biasa (tidak masuk antrian)'
+    };
+  }
+
   const now = Date.now();
   const hasPlaying = state.queue.some((item) => item.status === 'playing');
 
@@ -575,6 +595,7 @@ const server = http.createServer(async (req, res) => {
         if (body.minOptesAmount !== undefined) s.minOptesAmount = Math.max(s.minHvAmount, parseAmount(body.minOptesAmount));
         if (body.minVipAmount !== undefined) s.minVipAmount = Math.max(s.minOptesAmount, parseAmount(body.minVipAmount));
         if (body.maxOverlayRows !== undefined) s.maxOverlayRows = Math.min(15, Math.max(2, Number(body.maxOverlayRows) || 6));
+        if (typeof body.requireGameId === 'boolean') s.requireGameId = body.requireGameId;
         if (typeof body.webhookToken === 'string') s.webhookToken = body.webhookToken.trim();
 
         saveState();

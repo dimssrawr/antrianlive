@@ -424,6 +424,10 @@
         </div>
 
         <div class="switch-row">
+          <span>Wajib tulis ID Game di pesan agar masuk antrian</span>
+          <input type="checkbox" id="setRequireGameId" />
+        </div>
+        <div class="switch-row">
           <span>Tampilkan Badge Kuning (WS)</span>
           <input type="checkbox" id="setShowWs" />
         </div>
@@ -578,6 +582,7 @@
         minOptesAmount: Number(document.getElementById('setMinOptes').value),
         minVipAmount: Number(document.getElementById('setMinVip').value),
         maxOverlayRows: Number(document.getElementById('setMaxRows').value),
+        requireGameId: document.getElementById('setRequireGameId').checked,
         showWsBadge: document.getElementById('setShowWs').checked,
         showTimer: document.getElementById('setShowTimer').checked
       });
@@ -602,6 +607,7 @@
         document.getElementById('setMinVip').value = s.minVipAmount || 50000;
         document.getElementById('setMaxRows').value = s.maxOverlayRows || 6;
         document.getElementById('setToken').value = s.webhookToken || '';
+        document.getElementById('setRequireGameId').checked = s.requireGameId !== false;
         document.getElementById('setShowWs').checked = Boolean(s.showWsBadge);
         document.getElementById('setShowTimer').checked = Boolean(s.showTimer);
         settingsLoaded = true;
