@@ -28,7 +28,7 @@
       padding: 12px;
     }
 
-    /* Sembunyikan total saat antrian kosong */
+    /* Header selalu tampil agar WS tetap terlihat; list disembunyikan saat kosong */
     .widget {
       width: 100%;
       max-width: 440px;
@@ -40,28 +40,12 @@
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
-    .widget.is-hidden {
-      opacity: 0;
-      transform: translateY(-8px);
-      pointer-events: none;
-      visibility: hidden;
+    .widget.is-empty .header {
+      border-bottom: none;
     }
 
-    .preview-empty {
+    .widget.is-empty .list {
       display: none;
-      max-width: 440px;
-      padding: 18px 16px;
-      border-radius: 12px;
-      border: 1px dashed rgba(255, 255, 255, 0.16);
-      background: rgba(15, 17, 21, 0.6);
-      color: #9ca3af;
-      font-size: 12.5px;
-      text-align: center;
-      line-height: 1.5;
-    }
-
-    .preview-empty.show {
-      display: block;
     }
 
     /* HEADER */
@@ -303,7 +287,7 @@
   </style>
 </head>
 <body>
-  <div class="widget is-hidden" id="widget">
+  <div class="widget is-empty" id="widget">
     <div class="header">
       <div class="header-title" id="headerTitle">Antrian main</div>
       <div class="header-right">
@@ -312,11 +296,6 @@
       </div>
     </div>
     <div class="list" id="queueList"></div>
-  </div>
-
-  <div class="preview-empty" id="previewEmpty">
-    Antrian kosong — Overlay <b>otomatis disembunyikan</b> di OBS<br />
-    dan langsung muncul begitu ada donasi masuk.
   </div>
 
   <script>
@@ -358,18 +337,6 @@
       currentState = state;
       const { settings, queue } = state;
       const widgetEl = document.getElementById('widget');
-      const previewEmptyEl = document.getElementById('previewEmpty');
-
-      if (!queue || queue.length === 0) {
-        widgetEl.classList.add('is-hidden');
-        widgetEl.style.display = 'none';
-        if (isPreview) previewEmptyEl.classList.add('show');
-        return;
-      }
-
-      widgetEl.style.display = 'block';
-      widgetEl.classList.remove('is-hidden');
-      previewEmptyEl.classList.remove('show');
 
       document.getElementById('headerTitle').textContent = settings.title || 'Antrian main';
 
@@ -381,12 +348,21 @@
         wsEl.style.display = 'none';
       }
 
-      const waitingCount = queue.filter((q) => q.status !== 'playing').length;
+      const safeQueue = Array.isArray(queue) ? queue : [];
+      const waitingCount = safeQueue.filter((q) => q.status !== 'playing').length;
       document.getElementById('waitingBadge').textContent = `${waitingCount} antri`;
 
+      if (safeQueue.length === 0) {
+        widgetEl.classList.add('is-empty');
+        document.getElementById('queueList').innerHTML = '';
+        return;
+      }
+
+      widgetEl.classList.remove('is-empty');
+
       const maxRows = Number(settings.maxOverlayRows || 6);
-      const visible = queue.slice(0, maxRows);
-      const hidden = Math.max(0, queue.length - visible.length);
+      const visible = safeQueue.slice(0, maxRows);
+      const hidden = Math.max(0, safeQueue.length - visible.length);
 
       let html = visible.map((item, idx) => {
         const isPlaying = item.status === 'playing' || idx === 0;

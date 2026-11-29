@@ -393,6 +393,19 @@ export class QueueRoom extends DurableObject {
         });
         return jsonResponse({ ok: true, ...result });
       } catch (err) {
+        state.logs.unshift({
+          id: crypto.randomUUID(),
+          timestamp: Date.now(),
+          source: "sociabuzz",
+          supporter: "Error",
+          amount: 0,
+          message: err.message,
+          accepted: false,
+          tier: "error",
+          note: "Gagal memproses webhook"
+        });
+        state.logs = state.logs.slice(0, 50);
+        this.saveState(state);
         return jsonResponse({ ok: false, error: err.message }, 400);
       }
     }
