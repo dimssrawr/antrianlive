@@ -542,7 +542,9 @@ export default {
     }
 
     if (pathname.startsWith("/api/")) {
-      const id = env.QUEUE_ROOM.idFromName("main-queue");
+      const rawRoom = url.searchParams.get("room") || "main-queue";
+      const roomName = rawRoom.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32) || "main-queue";
+      const id = env.QUEUE_ROOM.idFromName(roomName);
       const stub = env.QUEUE_ROOM.get(id);
       return stub.fetch(request);
     }

@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Queue Studio</title>
+  <title>Kontrol Antrian</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top left, #141a2e 0%, #090b10 55%);
-      color: #f1f5f9;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #09090b;
+      color: #f4f4f5;
       min-height: 100vh;
-      padding: 22px;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .app { max-width: 1080px; margin: 0 auto; }
+    .app { max-width: 1020px; margin: 0 auto; }
 
     .topbar {
       display: flex;
@@ -23,86 +24,60 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      padding: 16px 20px;
-      background: rgba(18, 22, 34, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 16px;
+      padding-bottom: 18px;
       margin-bottom: 18px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      border-bottom: 1px solid #27272a;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-
-    .brand h1 { font-size: 18px; font-weight: 800; color: #ffffff; }
-    .brand p { font-size: 12.5px; color: #94a3b8; margin-top: 2px; }
+    .brand h1 { font-size: 18px; font-weight: 700; color: #fafafa; }
+    .brand p { font-size: 12.5px; color: #a1a1aa; margin-top: 3px; }
 
     .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     .tabs {
-      display: flex;
-      gap: 6px;
-      background: rgba(18, 22, 34, 0.85);
-      padding: 5px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: inline-flex;
+      gap: 4px;
+      background: #18181b;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid #27272a;
       margin-bottom: 18px;
-      width: fit-content;
     }
 
     .tab-btn {
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: #a1a1aa;
       font-size: 13px;
       font-weight: 600;
-      padding: 9px 16px;
-      border-radius: 8px;
+      padding: 7px 14px;
+      border-radius: 7px;
       cursor: pointer;
       font-family: inherit;
     }
 
-    .tab-btn:hover { color: #ffffff; }
-    .tab-btn.active {
-      background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
-      color: #ffffff;
-    }
+    .tab-btn:hover { color: #fafafa; }
+    .tab-btn.active { background: #27272a; color: #fafafa; }
 
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
     .main-grid {
       display: grid;
-      grid-template-columns: 1.25fr 0.95fr;
-      gap: 20px;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 18px;
       align-items: start;
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 840px) {
       .main-grid { grid-template-columns: 1fr; }
     }
 
     .card {
-      background: rgba(18, 22, 34, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 16px;
-      padding: 18px;
+      background: #111114;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      padding: 16px;
     }
 
     .section-head {
@@ -113,104 +88,99 @@
       margin-bottom: 14px;
     }
 
-    .section-head h2 { font-size: 15px; font-weight: 700; }
+    .section-head h2 { font-size: 14px; font-weight: 600; color: #e4e4e7; }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      border: none;
-      border-radius: 9px;
-      padding: 9px 14px;
-      font-size: 13px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
       text-decoration: none;
+      transition: background 0.15s ease;
     }
 
-    .btn:hover { opacity: 0.9; }
     .btn:active { transform: scale(0.98); }
 
-    .btn-next {
-      background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
-      color: #03221d;
-      font-weight: 800;
-      padding: 10px 18px;
-      font-size: 13.5px;
-    }
-    .btn-primary { background: #3b82f6; color: #ffffff; }
-    .btn-vip { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #1c1202; font-weight: 700; }
-    .btn-hv { background: rgba(14, 165, 233, 0.22); border: 1px solid rgba(56, 189, 248, 0.45); color: #7dd3fc; }
-    .btn-ghost { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); color: #e2e8f0; }
-    .btn-danger { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.3); color: #fda4af; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-next { background: #22c55e; color: #052e16; font-weight: 700; padding: 9px 15px; }
+    .btn-next:hover { background: #16a34a; }
+
+    .btn-primary { background: #fafafa; color: #09090b; }
+    .btn-primary:hover { background: #e4e4e7; }
+
+    .btn-ghost { background: #18181b; border-color: #27272a; color: #e4e4e7; }
+    .btn-ghost:hover { background: #27272a; }
+
+    .btn-vip { background: #eab308; color: #18181b; font-weight: 700; }
+    .btn-vip:hover { background: #ca8a04; }
+
+    .btn-hv { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; }
+    .btn-danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 6px; }
 
     .queue-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 9px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
     }
 
     .queue-item.is-playing {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 182, 212, 0.1) 100%);
-      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(34, 197, 94, 0.08);
+      border-color: rgba(34, 197, 94, 0.35);
     }
 
     .queue-item.is-vip:not(.is-playing) {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(168, 85, 247, 0.08) 100%);
-      border-color: rgba(251, 191, 36, 0.4);
+      background: rgba(234, 179, 8, 0.07);
+      border-color: rgba(234, 179, 8, 0.35);
     }
 
-    .q-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .q-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
 
     .q-num {
-      width: 30px; height: 30px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 13px;
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      background: #27272a;
+      color: #fafafa;
+      font-weight: 700;
+      font-size: 12px;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
 
-    .is-playing .q-num {
-      background: linear-gradient(135deg, #34d399 0%, #06b6d4 100%);
-      color: #03221d;
-    }
-
-    .is-vip:not(.is-playing) .q-num {
-      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
-      color: #1c1202;
-    }
+    .is-playing .q-num { background: #22c55e; color: #052e16; }
+    .is-vip:not(.is-playing) .q-num { background: #eab308; color: #18181b; }
 
     .q-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .q-name { font-size: 15px; font-weight: 700; color: #ffffff; }
-    .q-sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+    .q-name { font-size: 14px; font-weight: 600; color: #fafafa; }
+    .q-sub { font-size: 11.5px; color: #a1a1aa; margin-top: 2px; }
 
-    .tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
-    .tag-play { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
-    .tag-vip { background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%); color: #1c1202; }
-    .tag-hv { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
-    .tag-req { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+    .tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; }
+    .tag-play { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .tag-vip { background: #eab308; color: #18181b; }
+    .tag-hv { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .tag-req { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
 
-    .q-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .q-btns { display: flex; gap: 5px; flex-shrink: 0; }
 
     .manual-box {
       display: none;
-      background: rgba(9, 11, 16, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
+      background: #09090b;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 13px;
+      margin-bottom: 12px;
     }
     .manual-box.open { display: block; }
 
@@ -218,27 +188,27 @@
     @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
-    .field label { font-size: 12px; color: #94a3b8; font-weight: 600; }
+    .field label { font-size: 11.5px; color: #a1a1aa; font-weight: 500; }
 
     input, select {
-      background: #090b10;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #09090b;
+      border: 1px solid #27272a;
       border-radius: 8px;
-      padding: 9px 11px;
-      color: #ffffff;
+      padding: 8px 10px;
+      color: #fafafa;
       font-size: 13px;
       font-family: inherit;
       outline: none;
     }
 
-    input:focus, select:focus { border-color: #06b6d4; }
+    input:focus, select:focus { border-color: #71717a; }
 
     .preview-frame {
       width: 100%;
-      height: 360px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      background: repeating-conic-gradient(#141824 0% 25%, #0e111a 0% 50%) 50% / 18px 18px;
+      height: 340px;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      background: #09090b;
     }
 
     .test-row {
@@ -249,39 +219,29 @@
     }
 
     .step-card {
-      display: flex;
-      gap: 12px;
       padding: 12px;
-      background: rgba(9, 11, 16, 0.65);
-      border-radius: 11px;
+      background: #18181b;
+      border-radius: 9px;
       margin-bottom: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border: 1px solid #27272a;
+      font-size: 12.5px;
+      color: #d4d4d8;
+      line-height: 1.55;
     }
 
-    .step-num {
-      width: 26px; height: 26px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .step-body { font-size: 13px; color: #cbd5e1; line-height: 1.55; }
-    .step-body b { color: #ffffff; }
+    .step-card b { color: #fafafa; }
 
     .copy-box { display: flex; gap: 8px; margin-top: 8px; }
-    .copy-box input { flex: 1; font-family: monospace; color: #fde047; }
+    .copy-box input { flex: 1; font-family: ui-monospace, monospace; font-size: 12px; color: #facc15; }
 
     .switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 10px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      font-size: 13.5px;
+      border-bottom: 1px solid #27272a;
+      font-size: 13px;
+      color: #e4e4e7;
     }
 
     .log-row {
@@ -290,22 +250,23 @@
       gap: 10px;
       padding: 9px 11px;
       border-radius: 8px;
-      background: rgba(9, 11, 16, 0.65);
+      background: #18181b;
+      border: 1px solid #27272a;
       margin-bottom: 7px;
-      font-size: 12.5px;
+      font-size: 12px;
     }
 
-    .empty { text-align: center; padding: 28px 14px; color: #64748b; font-size: 13.5px; }
+    .empty { text-align: center; padding: 28px 14px; color: #71717a; font-size: 13px; line-height: 1.5; }
 
     .toast {
       position: fixed;
       bottom: 20px; right: 20px;
-      background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
-      color: #03221d;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 10px 16px;
-      border-radius: 10px;
+      background: #fafafa;
+      color: #09090b;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 9px 15px;
+      border-radius: 8px;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
@@ -318,21 +279,18 @@
   <div class="app">
     <div class="topbar">
       <div class="brand">
-        <div class="brand-icon">Q</div>
-        <div>
-          <h1>Live Queue Studio</h1>
-          <p>VIP (50K) → Optes (20K) → HV (15K) • Di bawah 15K otomatis ditolak</p>
-        </div>
+        <h1>Kontrol Antrian Live</h1>
+        <p>VIP (50K) → Optes (20K) → HV (15K) • Di bawah 15K ditolak • Overlay otomatis sembunyi saat kosong</p>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-ghost" onclick="copyText(location.origin + '/overlay', 'Link Overlay OBS disalin!')">Salin Link OBS</button>
-        <a class="btn btn-primary" href="/overlay" target="_blank">Buka Overlay</a>
+        <button class="btn btn-ghost" onclick="copyText(location.origin + '/overlay' + roomQuery, 'Link Overlay OBS disalin!')">Salin Link OBS</button>
+        <a class="btn btn-primary" id="openOverlayLink" href="/overlay" target="_blank">Buka Overlay</a>
       </div>
     </div>
 
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('live', this)">Antrian Live</button>
-      <button class="tab-btn" onclick="switchTab('sociabuzz', this)">Sambung SociaBuzz</button>
+      <button class="tab-btn" onclick="switchTab('sociabuzz', this)">SociaBuzz</button>
       <button class="tab-btn" onclick="switchTab('settings', this)">Pengaturan</button>
     </div>
 
@@ -342,10 +300,10 @@
         <div class="card">
           <div class="section-head">
             <h2>Antrian (<span id="totalCount">0</span>)</h2>
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:6px;">
               <button class="btn btn-ghost btn-sm" onclick="toggleManual()">+ Manual</button>
               <button class="btn btn-danger btn-sm" onclick="clearAll()">Reset</button>
-              <button class="btn btn-next" onclick="nextPlayer()">▶ Selesai &amp; Next</button>
+              <button class="btn btn-next" onclick="nextPlayer()">Selesai &amp; Next</button>
             </div>
           </div>
 
@@ -368,11 +326,11 @@
                 <select id="addTier">
                   <option value="hv">HV (15K)</option>
                   <option value="optes" selected>Optes (20K)</option>
-                  <option value="vip">VIP Prioritas (50K)</option>
+                  <option value="vip">VIP (50K)</option>
                 </select>
               </div>
             </div>
-            <button class="btn btn-primary btn-sm" onclick="addManual()">Simpan ke Antrian</button>
+            <button class="btn btn-primary btn-sm" onclick="addManual()">Simpan</button>
           </div>
 
           <div id="queueContainer"></div>
@@ -382,54 +340,41 @@
           <div class="card">
             <div class="section-head" style="margin-bottom:10px;">
               <h2>Preview Overlay OBS</h2>
-              <span style="font-size:12px; color:#94a3b8;">Real-time</span>
+              <span style="font-size:11.5px; color:#71717a;">Otomatis sembunyi jika kosong</span>
             </div>
-            <iframe class="preview-frame" src="/overlay" title="Preview OBS"></iframe>
+            <iframe class="preview-frame" id="previewFrame" src="/overlay?preview=1" title="Preview OBS"></iframe>
 
             <div class="test-row">
-              <button class="btn btn-hv btn-sm" onclick="quickTest(15000)">Tes HV 15K</button>
-              <button class="btn btn-ghost btn-sm" onclick="quickTest(20000)">Tes Optes 20K</button>
-              <button class="btn btn-vip btn-sm" onclick="quickTest(50000)">Tes VIP 50K</button>
+              <button class="btn btn-hv btn-sm" onclick="quickTest(15000)">Tes 15K HV</button>
+              <button class="btn btn-ghost btn-sm" onclick="quickTest(20000)">Tes 20K Optes</button>
+              <button class="btn btn-vip btn-sm" onclick="quickTest(50000)">Tes 50K VIP</button>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 2: SAMBUNG SOCIABUZZ -->
+    <!-- TAB 2: SOCIABUZZ -->
     <div id="tab-sociabuzz" class="tab-panel">
       <div class="main-grid">
         <div class="card">
           <div class="section-head">
-            <h2>Cara Sambungkan SociaBuzz</h2>
+            <h2>Webhook SociaBuzz</h2>
           </div>
 
           <div class="step-card">
-            <div class="step-num">1</div>
-            <div class="step-body">
-              Penonton donate lewat link SociaBuzz kamu (<b>15K HV</b>, <b>20K Optes</b>, atau <b>50K VIP</b>) sambil tulis ID + optesnya di kolom pesan. Donasi <b>1–14K otomatis ditolak</b>.
+            <b>1. Webhook URL</b> — Tempel link ini di <b>SociaBuzz → TRIBE → Integrations → Webhook</b>:
+            <div class="copy-box">
+              <input type="text" id="webhookUrlBox" readonly />
+              <button class="btn btn-primary btn-sm" onclick="copyText(document.getElementById('webhookUrlBox').value, 'Webhook URL disalin!')">Salin</button>
             </div>
           </div>
 
           <div class="step-card">
-            <div class="step-num">2</div>
-            <div class="step-body">
-              Di <b>SociaBuzz → TRIBE → Edit &amp; Settings → Integrations → Webhook</b>, nyalakan <b>ON</b> dan isi <b>Webhook URL</b>:
-              <div class="copy-box">
-                <input type="text" id="webhookUrlBox" readonly />
-                <button class="btn btn-primary btn-sm" onclick="copyText(document.getElementById('webhookUrlBox').value, 'Webhook URL disalin!')">Salin</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="step-card">
-            <div class="step-num">3</div>
-            <div class="step-body">
-              Samakan <b>Webhook Token</b> (opsional) dengan yang di SociaBuzz:
-              <div class="copy-box">
-                <input type="text" id="setToken" placeholder="Contoh: sbwhook-xxxx" />
-                <button class="btn btn-next btn-sm" onclick="saveTokenOnly()">Simpan Token</button>
-              </div>
+            <b>2. Webhook Token</b> (opsional) — Samakan dengan token di SociaBuzz agar aman:
+            <div class="copy-box">
+              <input type="text" id="setToken" placeholder="Contoh: sbwhook-xxxx" />
+              <button class="btn btn-next btn-sm" onclick="saveTokenOnly()">Simpan</button>
             </div>
           </div>
         </div>
@@ -437,7 +382,7 @@
         <div class="card">
           <div class="section-head">
             <h2>Donasi / Webhook Masuk</h2>
-            <button class="btn btn-ghost btn-sm" onclick="clearLogs()">Hapus Log</button>
+            <button class="btn btn-ghost btn-sm" onclick="clearLogs()">Hapus</button>
           </div>
           <div id="logsContainer"></div>
         </div>
@@ -446,9 +391,9 @@
 
     <!-- TAB 3: PENGATURAN -->
     <div id="tab-settings" class="tab-panel">
-      <div class="card" style="max-width:620px;">
+      <div class="card" style="max-width:560px;">
         <div class="section-head">
-          <h2>Pengaturan Paket &amp; Tampilan</h2>
+          <h2>Pengaturan Overlay &amp; Harga</h2>
         </div>
 
         <div class="grid-2">
@@ -457,7 +402,7 @@
             <input type="text" id="setTitle" />
           </div>
           <div class="field">
-            <label>Tulisan Badge Kuning (misal: WS 9)</label>
+            <label>Badge Kuning (misal: WS 9)</label>
             <input type="text" id="setWsLabel" />
           </div>
           <div class="field">
@@ -483,7 +428,7 @@
           <input type="checkbox" id="setShowWs" />
         </div>
         <div class="switch-row" style="margin-bottom:16px;">
-          <span>Tampilkan Timer di Pemain "SEDANG MAIN"</span>
+          <span>Tampilkan Timer di Pemain "Sedang Main"</span>
           <input type="checkbox" id="setShowTimer" />
         </div>
 
@@ -492,9 +437,18 @@
     </div>
   </div>
 
-  <div class="toast" id="toast">Berhasil!</div>
+  <div class="toast" id="toast">Tersimpan</div>
 
   <script>
+    const urlParams = new URLSearchParams(location.search);
+    const roomVal = urlParams.get('room') || '';
+    const roomQuery = roomVal ? `?room=${encodeURIComponent(roomVal)}` : '';
+    const previewQuery = roomVal ? `?preview=1&room=${encodeURIComponent(roomVal)}` : '?preview=1';
+    if (roomVal) {
+      document.getElementById('openOverlayLink').href = `/overlay${roomQuery}`;
+      document.getElementById('previewFrame').src = `/overlay${previewQuery}`;
+    }
+
     let currentState = null;
     let settingsLoaded = false;
 
@@ -532,7 +486,7 @@
     }
 
     async function postJson(url, body = {}) {
-      const res = await fetch(url, {
+      const res = await fetch(`${url}${roomQuery}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
@@ -542,7 +496,7 @@
 
     async function nextPlayer() {
       await postJson('/api/admin/next');
-      showToast('Lanjut pemain berikutnya!');
+      showToast('Lanjut pemain berikutnya');
     }
 
     async function clearAll() {
@@ -564,14 +518,14 @@
         message: tag ? `${id} ${tag}` : id
       });
 
-      if (amount >= minVip) showToast(`VIP ${name} masuk paling depan!`);
-      else if (amount >= minOptes) showToast(`Optes ${name} (${tag}) masuk!`);
-      else showToast(`HV ${name} masuk!`);
+      if (amount >= minVip) showToast(`VIP ${name} masuk paling depan`);
+      else if (amount >= minOptes) showToast(`Optes ${name} (${tag}) masuk`);
+      else showToast(`HV ${name} masuk`);
     }
 
     async function addManual() {
       const name = document.getElementById('addName').value.trim();
-      if (!name) return alert('Isi nama pemain dulu!');
+      if (!name) return alert('Isi nama pemain dulu');
       await postJson('/api/admin/add', {
         name,
         gameId: document.getElementById('addGameId').value.trim(),
@@ -582,7 +536,7 @@
       document.getElementById('addGameId').value = '';
       document.getElementById('addReq').value = '';
       document.getElementById('manualBox').classList.remove('open');
-      showToast('Pemain ditambahkan!');
+      showToast('Pemain ditambahkan');
     }
 
     async function cycleTier(id, currentTier) {
@@ -613,7 +567,7 @@
       await postJson('/api/admin/settings', {
         webhookToken: document.getElementById('setToken').value
       });
-      showToast('Webhook Token disimpan!');
+      showToast('Token disimpan');
     }
 
     async function saveSettings() {
@@ -627,7 +581,7 @@
         showWsBadge: document.getElementById('setShowWs').checked,
         showTimer: document.getElementById('setShowTimer').checked
       });
-      showToast('Pengaturan disimpan!');
+      showToast('Pengaturan disimpan');
     }
 
     async function clearLogs() {
@@ -636,7 +590,7 @@
 
     function render(state) {
       currentState = state;
-      document.getElementById('webhookUrlBox').value = `${location.origin}/api/webhook/sociabuzz`;
+      document.getElementById('webhookUrlBox').value = `${location.origin}/api/webhook/sociabuzz${roomQuery}`;
       document.getElementById('totalCount').textContent = state.queue.length;
 
       if (!settingsLoaded) {
@@ -655,7 +609,7 @@
 
       const qc = document.getElementById('queueContainer');
       if (!state.queue.length) {
-        qc.innerHTML = `<div class="empty">Antrian masih kosong.<br>Klik tombol tes di sebelah kanan untuk melihat hasilnya!</div>`;
+        qc.innerHTML = `<div class="empty">Belum ada antrian.<br>Saat kosong, overlay di OBS otomatis sembunyi.</div>`;
       } else {
         qc.innerHTML = state.queue.map((item, idx) => {
           const isPlaying = item.status === 'playing' || idx === 0;
@@ -663,7 +617,7 @@
           const cls = ['queue-item', isPlaying ? 'is-playing' : '', isVip ? 'is-vip' : ''].filter(Boolean).join(' ');
 
           const tierBadge = isVip
-            ? '<span class="tag tag-vip">👑 VIP</span>'
+            ? '<span class="tag tag-vip">VIP</span>'
             : item.tier === 'hv'
               ? '<span class="tag tag-hv">HV</span>'
               : '<span class="tag tag-req">OPTES</span>';
@@ -675,7 +629,7 @@
                 <div>
                   <div class="q-name-row">
                     <span class="q-name">${escapeHtml(item.name)}</span>
-                    ${isPlaying ? '<span class="tag tag-play">SEDANG MAIN</span>' : ''}
+                    ${isPlaying ? '<span class="tag tag-play">Sedang Main</span>' : ''}
                     ${tierBadge}
                     ${item.requestTag ? `<span class="tag tag-req">${escapeHtml(item.requestTag)}</span>` : ''}
                   </div>
@@ -685,7 +639,7 @@
                 </div>
               </div>
               <div class="q-btns">
-                <button class="btn btn-ghost btn-sm" onclick="cycleTier('${item.id}', '${item.tier}')">Ubah Paket</button>
+                <button class="btn btn-ghost btn-sm" onclick="cycleTier('${item.id}', '${item.tier}')">Paket</button>
                 <button class="btn btn-ghost btn-sm" onclick="editItem('${item.id}')">Edit</button>
                 <button class="btn btn-danger btn-sm" onclick="removeItem('${item.id}')">✕</button>
               </div>
@@ -696,36 +650,45 @@
 
       const lc = document.getElementById('logsContainer');
       if (!state.logs || !state.logs.length) {
-        lc.innerHTML = `<div class="empty">Belum ada notifikasi donasi masuk.</div>`;
+        lc.innerHTML = `<div class="empty">Belum ada notifikasi masuk.</div>`;
       } else {
         lc.innerHTML = state.logs.slice(0, 15).map((log) => {
           const time = new Date(log.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
           const color = log.accepted
-            ? (log.tier === 'vip' ? '#fbbf24' : log.tier === 'hv' ? '#7dd3fc' : '#6ee7b7')
-            : '#fda4af';
+            ? (log.tier === 'vip' ? '#facc15' : log.tier === 'hv' ? '#7dd3fc' : '#4ade80')
+            : '#f87171';
           return `
             <div class="log-row">
               <div>
-                <div style="font-weight:700; color:${color};">${escapeHtml(log.supporter)} — Rp ${Number(log.amount || 0).toLocaleString('id-ID')}</div>
-                <div style="color:#94a3b8; margin-top:2px;">${escapeHtml(log.note || '')}${log.message ? ` (${escapeHtml(log.message)})` : ''}</div>
+                <div style="font-weight:600; color:${color};">${escapeHtml(log.supporter)} — Rp ${Number(log.amount || 0).toLocaleString('id-ID')}</div>
+                <div style="color:#a1a1aa; margin-top:2px;">${escapeHtml(log.note || '')}${log.message ? ` (${escapeHtml(log.message)})` : ''}</div>
               </div>
-              <div style="color:#64748b;">${time}</div>
+              <div style="color:#71717a;">${time}</div>
             </div>
           `;
         }).join('');
       }
     }
 
+    let es = null;
     function connectSSE() {
-      const es = new EventSource('/api/events');
-      es.addEventListener('state', (evt) => render(JSON.parse(evt.data)));
+      es = new EventSource(`/api/events${roomQuery}`);
+      es.addEventListener('state', (evt) => {
+        try { render(JSON.parse(evt.data)); } catch {}
+      });
       es.onerror = () => {
         es.close();
         setTimeout(connectSSE, 2000);
       };
     }
 
-    fetch('/api/state').then((r) => r.json()).then(render);
+    setInterval(() => {
+      if (!es || es.readyState !== EventSource.OPEN) {
+        fetch(`/api/state${roomQuery}`).then((r) => r.json()).then(render).catch(() => {});
+      }
+    }, 4000);
+
+    fetch(`/api/state${roomQuery}`).then((r) => r.json()).then(render);
     connectSSE();
   </script>
 </body>

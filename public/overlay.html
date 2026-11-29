@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Overlay Antrian Live</title>
+  <title>Overlay Antrian</title>
   <style>
     * {
       box-sizing: border-box;
@@ -14,425 +14,310 @@
     html, body {
       width: 100%;
       background: transparent;
-      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      color: #f8fafc;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #f4f4f5;
       -webkit-font-smoothing: antialiased;
     }
 
     body {
-      padding: 14px;
+      padding: 12px;
     }
 
+    /* Sembunyikan total saat antrian kosong */
     .widget {
-      position: relative;
       width: 100%;
-      max-width: 470px;
-      background: linear-gradient(165deg, rgba(16, 20, 32, 0.94) 0%, rgba(10, 12, 20, 0.96) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 20px;
-      padding: 14px;
-      box-shadow:
-        0 20px 50px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      max-width: 440px;
+      background: rgba(15, 17, 21, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
       overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
-    /* Animated rainbow/neon top line */
-    .widget::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, #06b6d4, #8b5cf6, #f59e0b, #10b981, #06b6d4);
-      background-size: 200% 100%;
-      animation: flowGradient 5s linear infinite;
+    .widget.is-hidden {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      visibility: hidden;
     }
 
-    @keyframes flowGradient {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 200% 50%; }
+    .preview-empty {
+      display: none;
+      max-width: 440px;
+      padding: 18px 16px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      background: rgba(15, 17, 21, 0.6);
+      color: #9ca3af;
+      font-size: 12.5px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .preview-empty.show {
+      display: block;
     }
 
     /* HEADER */
-    .widget-header {
+    .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 12px;
-      padding: 2px 2px 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 12px 15px;
+      background: rgba(255, 255, 255, 0.025);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
 
-    .brand-title {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
-
-    .live-ring {
-      position: relative;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: #22d3ee;
-      box-shadow: 0 0 12px #22d3ee;
-      flex-shrink: 0;
-    }
-
-    .live-ring::after {
-      content: '';
-      position: absolute;
-      inset: -4px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(34, 211, 238, 0.6);
-      animation: ripple 1.8s ease-out infinite;
-    }
-
-    @keyframes ripple {
-      0% { transform: scale(0.8); opacity: 0.9; }
-      100% { transform: scale(1.7); opacity: 0; }
-    }
-
-    .title-text {
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      background: linear-gradient(90deg, #ffffff 0%, #cbd5e1 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .header-chips {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-shrink: 0;
-    }
-
-    .chip-ws {
-      background: rgba(250, 204, 21, 0.16);
-      border: 1px solid rgba(250, 204, 21, 0.5);
-      color: #fde047;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 8px;
-      letter-spacing: 0.04em;
-    }
-
-    .chip-count {
-      background: rgba(139, 92, 246, 0.18);
-      border: 1px solid rgba(139, 92, 246, 0.45);
-      color: #ddd6fe;
-      font-size: 11.5px;
+    .header-title {
+      font-size: 15px;
       font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 8px;
+      color: #fafafa;
+      letter-spacing: -0.01em;
     }
 
-    /* SPOTLIGHT: SEDANG MAIN */
-    .playing-card {
-      position: relative;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(6, 182, 212, 0.14) 100%);
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      border-radius: 14px;
-      padding: 13px 14px;
-      margin-bottom: 10px;
-      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.14);
-      animation: popIn 0.28s ease-out;
-    }
-
-    @keyframes popIn {
-      from { opacity: 0; transform: translateY(-6px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .playing-top {
+    .header-right {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .playing-pill {
-      display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(16, 185, 129, 0.22);
-      border: 1px solid rgba(52, 211, 153, 0.5);
-      color: #6ee7b7;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      padding: 3px 9px;
-      border-radius: 999px;
-      text-transform: uppercase;
+      flex-shrink: 0;
     }
 
-    .playing-main {
+    .ws-tag {
+      background: #facc15;
+      color: #18181b;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .count-tag {
+      background: rgba(255, 255, 255, 0.08);
+      color: #d4d4d8;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    /* LIST */
+    .list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .row {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
+      padding: 11px 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+      animation: fadeSlide 0.22s ease-out;
     }
 
-    .playing-left {
+    .row:last-child {
+      border-bottom: none;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Sedang Main */
+    .row.is-playing {
+      background: rgba(34, 197, 94, 0.11);
+      padding: 13px 15px;
+    }
+
+    .row.is-playing::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: #22c55e;
+    }
+
+    /* VIP Waiting */
+    .row.is-vip:not(.is-playing) {
+      background: rgba(250, 204, 21, 0.065);
+    }
+
+    .row.is-vip:not(.is-playing)::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: #eab308;
+    }
+
+    .row-left {
       display: flex;
       align-items: center;
       gap: 11px;
       min-width: 0;
-    }
-
-    .rank-spotlight {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #34d399 0%, #06b6d4 100%);
-      color: #042f2e;
-      font-size: 15px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(52, 211, 153, 0.35);
-    }
-
-    .player-name-lg {
-      font-size: 18px;
-      font-weight: 800;
-      color: #ffffff;
-      line-height: 1.15;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 230px;
-    }
-
-    .id-chip {
-      display: inline-block;
-      margin-top: 3px;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #cbd5e1;
-      background: rgba(0, 0, 0, 0.35);
-      padding: 2px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .timer-pill {
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 16px;
-      font-weight: 800;
-      color: #ecfeff;
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 6px 11px;
-      border-radius: 10px;
-      flex-shrink: 0;
-    }
-
-    /* WAITING LIST */
-    .waiting-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .wait-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      animation: popIn 0.25s ease-out;
-    }
-
-    /* VIP Tier Style */
-    .wait-row.tier-vip {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(168, 85, 247, 0.12) 100%);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.12);
-    }
-
-    /* OPTES Tier Style */
-    .wait-row.tier-optes {
-      background: linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%);
-      border: 1px solid rgba(244, 63, 94, 0.28);
-    }
-
-    /* HV Tier Style */
-    .wait-row.tier-hv {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%);
-      border: 1px solid rgba(56, 189, 248, 0.26);
-    }
-
-    .wait-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
       flex: 1;
     }
 
-    .rank-circle {
-      width: 27px;
-      height: 27px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.1);
-      color: #f1f5f9;
-      font-size: 12.5px;
-      font-weight: 800;
+    .rank {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #e4e4e7;
+      font-size: 12px;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
-    .tier-vip .rank-circle {
-      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
-      color: #1c1303;
+    .row.is-playing .rank {
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 800;
     }
 
-    .wait-meta {
+    .row.is-vip:not(.is-playing) .rank {
+      background: #eab308;
+      color: #1c1917;
+      font-weight: 800;
+    }
+
+    .info {
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
 
-    .wait-name-line {
+    .playing-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #4ade80;
+      text-transform: uppercase;
+    }
+
+    .name-row {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
     }
 
-    .wait-name {
+    .name {
       font-size: 14.5px;
       font-weight: 700;
       color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 175px;
+      max-width: 195px;
     }
 
-    .wait-right {
+    .row.is-playing .name {
+      font-size: 15.5px;
+    }
+
+    .game-id {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #a1a1aa;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row-right {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
+      align-items: center;
+      gap: 8px;
       flex-shrink: 0;
     }
 
-    .id-mini {
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 11px;
-      color: #94a3b8;
-    }
-
     /* BADGES */
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
+    .badge {
       font-size: 10px;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 6px;
-      letter-spacing: 0.04em;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
     }
 
-    .pill-vip {
-      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
-      color: #1c1202;
+    .badge-vip {
+      background: #eab308;
+      color: #18181b;
     }
 
-    .pill-hv {
-      background: rgba(56, 189, 248, 0.2);
-      border: 1px solid rgba(56, 189, 248, 0.5);
+    .badge-hv {
+      background: rgba(56, 189, 248, 0.16);
       color: #7dd3fc;
     }
 
-    .pill-optes {
-      background: rgba(244, 63, 94, 0.2);
-      border: 1px solid rgba(251, 113, 133, 0.5);
+    .badge-optes {
+      background: rgba(244, 63, 94, 0.18);
       color: #fda4af;
-      max-width: 130px;
+      max-width: 120px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .pill-next {
-      background: rgba(34, 211, 238, 0.16);
-      border: 1px solid rgba(34, 211, 238, 0.5);
-      color: #67e8f9;
-      font-size: 9.5px;
-      padding: 2px 7px;
+    .badge-next {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e4e4e7;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
     }
 
-    .empty-card {
-      text-align: center;
-      padding: 22px 12px;
-      color: #94a3b8;
-      font-size: 13px;
-      line-height: 1.5;
-      background: rgba(255, 255, 255, 0.03);
-      border-radius: 12px;
-      border: 1px dashed rgba(255, 255, 255, 0.12);
+    .timer {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fafafa;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px 9px;
+      border-radius: 6px;
     }
 
-    .empty-tiers {
-      display: flex;
-      justify-content: center;
-      gap: 6px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-
-    .more-info {
-      text-align: center;
+    .more {
+      padding: 8px 15px;
       font-size: 11.5px;
-      font-weight: 600;
-      color: #94a3b8;
-      padding-top: 4px;
+      color: #a1a1aa;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.02);
     }
   </style>
 </head>
 <body>
-  <div class="widget">
-    <div class="widget-header">
-      <div class="brand-title">
-        <span class="live-ring"></span>
-        <span class="title-text" id="headerTitle">Antrian main</span>
-      </div>
-      <div class="header-chips">
-        <span class="chip-ws" id="wsBadge" style="display:none;">WS 9</span>
-        <span class="chip-count" id="waitingBadge">0 ANTRI</span>
+  <div class="widget is-hidden" id="widget">
+    <div class="header">
+      <div class="header-title" id="headerTitle">Antrian main</div>
+      <div class="header-right">
+        <span class="ws-tag" id="wsBadge" style="display:none;">WS 9</span>
+        <span class="count-tag" id="waitingBadge">0 antri</span>
       </div>
     </div>
+    <div class="list" id="queueList"></div>
+  </div>
 
-    <div id="queueBody">
-      <div class="empty-card">Memuat antrian...</div>
-    </div>
+  <div class="preview-empty" id="previewEmpty">
+    Antrian kosong — Overlay <b>otomatis disembunyikan</b> di OBS<br />
+    dan langsung muncul begitu ada donasi masuk.
   </div>
 
   <script>
+    const urlParams = new URLSearchParams(location.search);
+    const isPreview = urlParams.get('preview') === '1';
+    const roomParam = urlParams.get('room') ? `?room=${encodeURIComponent(urlParams.get('room'))}` : '';
     let currentState = null;
 
     function escapeHtml(str) {
@@ -451,22 +336,35 @@
       return `${m}:${s}`;
     }
 
-    function renderBadges(item) {
-      const list = [];
-      if (item.tier === 'vip') list.push(`<span class="pill pill-vip">👑 VIP</span>`);
-      else if (item.tier === 'hv') list.push(`<span class="pill pill-hv">HV</span>`);
+    function buildBadges(item) {
+      const out = [];
+      if (item.tier === 'vip') out.push(`<span class="badge badge-vip">VIP</span>`);
+      else if (item.tier === 'hv') out.push(`<span class="badge badge-hv">HV</span>`);
 
       if (item.requestTag) {
-        list.push(`<span class="pill pill-optes">${escapeHtml(item.requestTag)}</span>`);
+        out.push(`<span class="badge badge-optes">${escapeHtml(item.requestTag)}</span>`);
       } else if (item.tier === 'optes') {
-        list.push(`<span class="pill pill-optes">OPTES</span>`);
+        out.push(`<span class="badge badge-optes">OPTES</span>`);
       }
-      return list.join('');
+      return out.join('');
     }
 
     function renderOverlay(state) {
       currentState = state;
       const { settings, queue } = state;
+      const widgetEl = document.getElementById('widget');
+      const previewEmptyEl = document.getElementById('previewEmpty');
+
+      if (!queue || queue.length === 0) {
+        widgetEl.classList.add('is-hidden');
+        widgetEl.style.display = 'none';
+        if (isPreview) previewEmptyEl.classList.add('show');
+        return;
+      }
+
+      widgetEl.style.display = 'block';
+      widgetEl.classList.remove('is-hidden');
+      previewEmptyEl.classList.remove('show');
 
       document.getElementById('headerTitle').textContent = settings.title || 'Antrian main';
 
@@ -479,102 +377,80 @@
       }
 
       const waitingCount = queue.filter((q) => q.status !== 'playing').length;
-      document.getElementById('waitingBadge').textContent = `${waitingCount} ANTRI`;
-
-      const bodyEl = document.getElementById('queueBody');
-      if (!queue.length) {
-        bodyEl.innerHTML = `
-          <div class="empty-card">
-            <div>Belum ada pemain di antrian</div>
-            <div class="empty-tiers">
-              <span class="pill pill-hv">15K HV</span>
-              <span class="pill pill-optes">20K OPTES</span>
-              <span class="pill pill-vip">50K VIP</span>
-            </div>
-          </div>
-        `;
-        return;
-      }
+      document.getElementById('waitingBadge').textContent = `${waitingCount} antri`;
 
       const maxRows = Number(settings.maxOverlayRows || 6);
       const visible = queue.slice(0, maxRows);
       const hidden = Math.max(0, queue.length - visible.length);
 
-      const first = visible[0];
-      const waiting = visible.slice(1);
+      let html = visible.map((item, idx) => {
+        const isPlaying = item.status === 'playing' || idx === 0;
+        const isNext = !isPlaying && idx === 1;
+        const isVip = item.tier === 'vip';
+        const rowClass = ['row', isPlaying ? 'is-playing' : '', isVip ? 'is-vip' : ''].filter(Boolean).join(' ');
+        const badges = buildBadges(item);
 
-      let html = '';
-      if (first) {
-        const timerHtml = settings.showTimer
-          ? `<div class="timer-pill" data-started-at="${first.startedAt || Date.now()}">${formatDuration(first.startedAt)}</div>`
-          : '';
+        if (isPlaying) {
+          const timerHtml = settings.showTimer
+            ? `<div class="timer" data-started-at="${item.startedAt || Date.now()}">${formatDuration(item.startedAt)}</div>`
+            : '';
 
-        html += `
-          <div class="playing-card">
-            <div class="playing-top">
-              <span class="playing-pill">● SEDANG MAIN</span>
-              <div style="display:flex; gap:5px; flex-wrap:wrap;">${renderBadges(first)}</div>
-            </div>
-            <div class="playing-main">
-              <div class="playing-left">
-                <div class="rank-spotlight">1</div>
-                <div style="min-width:0;">
-                  <div class="player-name-lg">${escapeHtml(first.name)}</div>
-                  ${first.gameId ? `<div class="id-chip">ID: ${escapeHtml(first.gameId)}</div>` : ''}
+          return `
+            <div class="${rowClass}">
+              <div class="row-left">
+                <div class="rank">${idx + 1}</div>
+                <div class="info">
+                  <div class="playing-label">Sedang Main</div>
+                  <div class="name-row">
+                    <span class="name">${escapeHtml(item.name)}</span>
+                    ${badges}
+                  </div>
+                  ${item.gameId ? `<div class="game-id">ID: ${escapeHtml(item.gameId)}</div>` : ''}
                 </div>
               </div>
-              ${timerHtml}
+              <div class="row-right">${timerHtml}</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="${rowClass}">
+            <div class="row-left">
+              <div class="rank">${idx + 1}</div>
+              <div class="info">
+                <div class="name-row">
+                  <span class="name">${escapeHtml(item.name)}</span>
+                  ${badges}
+                </div>
+                ${item.gameId ? `<div class="game-id">ID: ${escapeHtml(item.gameId)}</div>` : ''}
+              </div>
+            </div>
+            <div class="row-right">
+              ${isNext ? `<span class="badge-next">NEXT</span>` : ''}
             </div>
           </div>
         `;
-      }
-
-      if (waiting.length) {
-        html += `<div class="waiting-list">`;
-        html += waiting.map((item, i) => {
-          const rank = i + 2;
-          const isNext = i === 0;
-          const tierClass = item.tier === 'vip' ? 'tier-vip' : item.tier === 'hv' ? 'tier-hv' : 'tier-optes';
-
-          return `
-            <div class="wait-row ${tierClass}">
-              <div class="wait-left">
-                <div class="rank-circle">${rank}</div>
-                <div class="wait-meta">
-                  <div class="wait-name-line">
-                    <span class="wait-name">${escapeHtml(item.name)}</span>
-                    ${renderBadges(item)}
-                  </div>
-                  ${item.gameId ? `<span class="id-mini">ID: ${escapeHtml(item.gameId)}</span>` : ''}
-                </div>
-              </div>
-              <div class="wait-right">
-                ${isNext ? `<span class="pill pill-next">UP NEXT</span>` : ''}
-              </div>
-            </div>
-          `;
-        }).join('');
-        html += `</div>`;
-      }
+      }).join('');
 
       if (hidden > 0) {
-        html += `<div class="more-info">+${hidden} pemain lagi menunggu...</div>`;
+        html += `<div class="more">+${hidden} antrian lagi</div>`;
       }
 
-      bodyEl.innerHTML = html;
+      document.getElementById('queueList').innerHTML = html;
     }
 
     setInterval(() => {
       if (!currentState?.settings?.showTimer) return;
-      document.querySelectorAll('.timer-pill[data-started-at]').forEach((el) => {
+      document.querySelectorAll('.timer[data-started-at]').forEach((el) => {
         el.textContent = formatDuration(Number(el.getAttribute('data-started-at')));
       });
     }, 1000);
 
+    let es = null;
     function connectSSE() {
-      const es = new EventSource('/api/events');
+      es = new EventSource(`/api/events${roomParam}`);
       es.addEventListener('state', (evt) => {
-        try { renderOverlay(JSON.parse(evt.data)); } catch (err) { console.error(err); }
+        try { renderOverlay(JSON.parse(evt.data)); } catch {}
       });
       es.onerror = () => {
         es.close();
@@ -582,7 +458,14 @@
       };
     }
 
-    fetch('/api/state').then((r) => r.json()).then(renderOverlay).catch(console.error);
+    // Fallback sinkronisasi ringan jika koneksi SSE sempat putus
+    setInterval(() => {
+      if (!es || es.readyState !== EventSource.OPEN) {
+        fetch(`/api/state${roomParam}`).then((r) => r.json()).then(renderOverlay).catch(() => {});
+      }
+    }, 4000);
+
+    fetch(`/api/state${roomParam}`).then((r) => r.json()).then(renderOverlay).catch(() => {});
     connectSSE();
   </script>
 </body>
