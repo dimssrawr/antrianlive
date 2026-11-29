@@ -204,6 +204,20 @@ export class QueueRoom extends DurableObject {
         state.queue.some((q) => q.transactionId === transactionId) ||
         state.logs.some((l) => l.transactionId === transactionId && l.accepted);
       if (duplicate) {
+        state.logs.unshift({
+          id: crypto.randomUUID(),
+          timestamp: Date.now(),
+          source,
+          transactionId,
+          supporter: String(supporter || "Anonim"),
+          amount: numericAmount,
+          message: String(message || ""),
+          accepted: false,
+          tier: "duplicate",
+          note: "Duplikat / Test Notifikasi (ID transaksi sudah tercatat sebelumnya)"
+        });
+        state.logs = state.logs.slice(0, 50);
+        this.saveState(state);
         return { accepted: false, reason: "Transaksi duplikat (sudah masuk sebelumnya)" };
       }
     }
