@@ -1,0 +1,9 @@
+{
+  "name": "antrian-live-sociabuzz",
+  "version": "1.0.0",
+  "description": "Overlay antrian live stream dengan integrasi webhook SociaBuzz dan prioritas VIP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
