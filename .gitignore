@@ -1,4 +1,5 @@
 data.json
 data.json.tmp
 node_modules/
+.wrangler/
 .DS_Store

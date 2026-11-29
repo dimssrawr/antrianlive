@@ -1,9 +1,10 @@
 {
   "name": "antrian-live-sociabuzz",
   "version": "1.0.0",
-  "description": "Overlay antrian live stream dengan integrasi webhook SociaBuzz dan prioritas VIP",
+  "description": "Overlay antrian live stream dengan integrasi webhook SociaBuzz (15K HV, 20K Optes, 50K VIP)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "deploy:cf": "npx wrangler deploy"
   }
 }
