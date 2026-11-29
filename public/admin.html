@@ -319,7 +319,7 @@
               </div>
               <div class="field">
                 <label>Optes / Request (opsional)</label>
-                <input type="text" id="addReq" placeholder="Contoh: CHAOS" />
+                <input type="text" id="addReq" placeholder="Contoh: NINJAYU" />
               </div>
               <div class="field">
                 <label>Paket</label>
@@ -453,7 +453,7 @@
     let settingsLoaded = false;
 
     const sampleNames = ['dianz', 'Raka', 'Bima', 'Kenji', 'Naufal', 'Zaki'];
-    const sampleTags = ['CHAOS', 'FANNY', 'MAGE', 'TANK', 'HYPER'];
+    const sampleTags = ['NINJAYU', 'FANNY', 'MAGE', 'TANK', 'HYPER'];
 
     function switchTab(name, btn) {
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
@@ -552,7 +552,7 @@
       if (name === null) return;
       const gameId = prompt('ID Game:', item.gameId || '');
       if (gameId === null) return;
-      const requestTag = prompt('Optes / Request (misal CHAOS):', item.requestTag || '');
+      const requestTag = prompt('Optes / Request (misal NINJAYU):', item.requestTag || '');
       if (requestTag === null) return;
       await postJson('/api/admin/update', { id, name, gameId, requestTag });
       showToast('Data diperbarui');

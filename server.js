@@ -586,7 +586,7 @@ const server = http.createServer(async (req, res) => {
         const result = enqueueDonation({
           supporter: body.supporter || 'Tester',
           amount: body.amount ?? state.settings.minOptesAmount,
-          message: body.message || '2490610800 CHAOS',
+          message: body.message || '2490610800 NINJAYU',
           transactionId: null,
           source: 'simulasi'
         });

@@ -498,7 +498,7 @@ export class QueueRoom extends DurableObject {
           const result = this.enqueueDonation(state, {
             supporter: body.supporter || "Tester",
             amount: body.amount ?? state.settings.minOptesAmount,
-            message: body.message || "2490610800 CHAOS",
+            message: body.message || "2490610800 NINJAYU",
             transactionId: null,
             source: "simulasi"
           });
