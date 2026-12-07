@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-const APP_VERSION = "20261207-2";
+const APP_VERSION = "20261207-3";
 
 const DEFAULT_SETTINGS = {
   title: "Antrian main",
@@ -388,31 +388,13 @@ export class QueueRoom extends DurableObject {
     }
 
     if (request.method === "GET" && pathname === "/api/events") {
-      const { readable, writable } = new TransformStream();
-      const writer = writable.getWriter();
-      this.sseWriters.add(writer);
-
-      const initial = this.encoder.encode(`event: state\ndata: ${JSON.stringify(this.getPublicState(state))}\n\n`);
-      writer.write(initial).catch(() => this.sseWriters.delete(writer));
-
-      const pingTimer = setInterval(() => {
-        writer.write(this.encoder.encode(": ping\n\n")).catch(() => {
-          clearInterval(pingTimer);
-          this.sseWriters.delete(writer);
-        });
-      }, 20000);
-
-      request.signal?.addEventListener("abort", () => {
-        clearInterval(pingTimer);
-        this.sseWriters.delete(writer);
-        writer.close().catch(() => {});
-      });
-
-      return new Response(readable, {
+      // Kirim event state lalu tutup stream agar Durable Object tidak terkunci versi lama
+      const body = `retry: 1500\nevent: state\ndata: ${JSON.stringify(this.getPublicState(state))}\n\n`;
+      return new Response(body, {
         status: 200,
         headers: {
           "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache, no-transform",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
           "Access-Control-Allow-Origin": "*"
         }
       });

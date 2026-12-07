@@ -778,18 +778,6 @@
       }
     }
 
-    let es = null;
-    function connectSSE() {
-      es = new EventSource(`/api/events${roomQuery}`);
-      es.addEventListener('state', (evt) => {
-        try { render(JSON.parse(evt.data)); } catch {}
-      });
-      es.onerror = () => {
-        es.close();
-        setTimeout(connectSSE, 2000);
-      };
-    }
-
     function fetchLatestState() {
       const sep = roomQuery ? '&' : '?';
       fetch(`/api/state${roomQuery}${sep}_=${Date.now()}`, { cache: 'no-store' })
@@ -798,10 +786,8 @@
         .catch(() => {});
     }
 
-    setInterval(fetchLatestState, 2000);
-
+    setInterval(fetchLatestState, 1500);
     fetchLatestState();
-    connectSSE();
   </script>
 </body>
 </html>

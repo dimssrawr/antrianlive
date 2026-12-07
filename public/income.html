@@ -112,11 +112,6 @@
         .catch(() => {});
     }
 
-    const es = new EventSource(`/api/events${roomParam}`);
-    es.addEventListener('state', (evt) => {
-      try { render(JSON.parse(evt.data)); } catch {}
-    });
-
     setInterval(fetchLatest, 1500);
     fetchLatest();
   </script>

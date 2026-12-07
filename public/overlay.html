@@ -581,18 +581,6 @@
       });
     }, 1000);
 
-    let es = null;
-    function connectSSE() {
-      es = new EventSource(`/api/events${roomParam}`);
-      es.addEventListener('state', (evt) => {
-        try { renderOverlay(JSON.parse(evt.data)); } catch {}
-      });
-      es.onerror = () => {
-        es.close();
-        setTimeout(connectSSE, 2000);
-      };
-    }
-
     function fetchLatestState() {
       const sep = roomParam ? '&' : '?';
       fetch(`/api/state${roomParam}${sep}_=${Date.now()}`, { cache: 'no-store' })
@@ -601,11 +589,9 @@
         .catch(() => {});
     }
 
-    // Sinkronisasi otomatis tiap 1.5 detik agar OBS tidak pernah macet
+    // Sinkronisasi otomatis tiap 1.5 detik agar OBS selalu real-time tanpa menahan DO
     setInterval(fetchLatestState, 1500);
-
     fetchLatestState();
-    connectSSE();
   </script>
 </body>
 </html>
