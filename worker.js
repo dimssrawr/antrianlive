@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-const APP_VERSION = "20261207-1";
+const APP_VERSION = "20261207-2";
 
 const DEFAULT_SETTINGS = {
   title: "Antrian main",
@@ -273,7 +273,7 @@ export class QueueRoom extends DurableObject {
     }
 
     if (state.settings.isClosed) {
-      if (source === "sociabuzz") this.recordDailyIncome(state, numericAmount, null);
+      this.recordDailyIncome(state, numericAmount, null);
       state.logs.unshift({
         id: crypto.randomUUID(),
         timestamp: Date.now(),
@@ -293,7 +293,7 @@ export class QueueRoom extends DurableObject {
 
     const tier = this.resolveTier(numericAmount, state.settings);
     if (!tier) {
-      if (source === "sociabuzz") this.recordDailyIncome(state, numericAmount, null);
+      this.recordDailyIncome(state, numericAmount, null);
       state.logs.unshift({
         id: crypto.randomUUID(),
         timestamp: Date.now(),
@@ -316,7 +316,7 @@ export class QueueRoom extends DurableObject {
 
     const parsed = parseDonationMessage(message);
     if (state.settings.requireGameId && !parsed.gameId) {
-      if (source === "sociabuzz") this.recordDailyIncome(state, numericAmount, null);
+      this.recordDailyIncome(state, numericAmount, null);
       state.logs.unshift({
         id: crypto.randomUUID(),
         timestamp: Date.now(),
@@ -337,7 +337,7 @@ export class QueueRoom extends DurableObject {
       };
     }
 
-    if (source === "sociabuzz") this.recordDailyIncome(state, numericAmount, tier);
+    this.recordDailyIncome(state, numericAmount, tier);
 
     const now = Date.now();
     const hasPlaying = state.queue.some((item) => item.status === "playing");
@@ -690,6 +690,14 @@ export default {
 
     if (pathname === "/overlay") {
       const assetUrl = new URL("/overlay.html", url.origin);
+      const res = await env.ASSETS.fetch(new Request(assetUrl, request));
+      const headers = new Headers(res.headers);
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+      return new Response(res.body, { status: res.status, headers });
+    }
+
+    if (pathname === "/income") {
+      const assetUrl = new URL("/income.html", url.origin);
       const res = await env.ASSETS.fetch(new Request(assetUrl, request));
       const headers = new Headers(res.headers);
       headers.set("Cache-Control", "no-store, no-cache, must-revalidate");

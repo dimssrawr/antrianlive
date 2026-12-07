@@ -254,7 +254,7 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
   }
 
   if (state.settings.isClosed) {
-    if (source === 'sociabuzz') recordDailyIncome(numericAmount, null);
+    recordDailyIncome(numericAmount, null);
     addLog({
       source,
       transactionId: transactionId || null,
@@ -272,7 +272,7 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
 
   const tier = resolveTier(numericAmount);
   if (!tier) {
-    if (source === 'sociabuzz') recordDailyIncome(numericAmount, null);
+    recordDailyIncome(numericAmount, null);
     addLog({
       source,
       transactionId: transactionId || null,
@@ -293,7 +293,7 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
 
   const parsed = parseDonationMessage(message);
   if (state.settings.requireGameId && !parsed.gameId) {
-    if (source === 'sociabuzz') recordDailyIncome(numericAmount, null);
+    recordDailyIncome(numericAmount, null);
     addLog({
       source,
       transactionId: transactionId || null,
@@ -312,7 +312,7 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
     };
   }
 
-  if (source === 'sociabuzz') recordDailyIncome(numericAmount, tier);
+  recordDailyIncome(numericAmount, tier);
 
   const now = Date.now();
   const hasPlaying = state.queue.some((item) => item.status === 'playing');
@@ -441,6 +441,9 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && pathname === '/overlay') {
     return serveStaticFile(res, path.join(PUBLIC_DIR, 'overlay.html'), 'text/html; charset=utf-8');
+  }
+  if (req.method === 'GET' && pathname === '/income') {
+    return serveStaticFile(res, path.join(PUBLIC_DIR, 'income.html'), 'text/html; charset=utf-8');
   }
 
   if (req.method === 'GET' && pathname === '/api/events') {
