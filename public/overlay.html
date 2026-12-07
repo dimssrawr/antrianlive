@@ -328,6 +328,34 @@
       text-align: center;
       background: rgba(255, 255, 255, 0.02);
     }
+
+    .income-footer {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 15px;
+      background: rgba(16, 185, 129, 0.08);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .income-footer.show {
+      display: flex;
+    }
+
+    .income-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #a1a1aa;
+      letter-spacing: 0.02em;
+    }
+
+    .income-value {
+      font-size: 13px;
+      font-weight: 800;
+      color: #4ade80;
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
@@ -345,6 +373,10 @@
       <span class="closed-banner-sub">Tidak menerima antrian baru</span>
     </div>
     <div class="list" id="queueList"></div>
+    <div class="income-footer" id="incomeFooter">
+      <span class="income-label">Total Hari Ini</span>
+      <span class="income-value" id="incomeValue">Rp 0</span>
+    </div>
   </div>
 
   <script>
@@ -393,13 +425,21 @@
         loadedVersion = state.appVersion;
       }
 
-      const sig = JSON.stringify({ settings: state.settings, queue: state.queue });
+      const sig = JSON.stringify({ settings: state.settings, queue: state.queue, dailyStats: state.dailyStats });
       if (sig === lastSignature) return;
       lastSignature = sig;
 
       currentState = state;
-      const { settings, queue } = state;
+      const { settings, queue, dailyStats } = state;
       const widgetEl = document.getElementById('widget');
+
+      const showIncome = settings.showDailyIncome !== false;
+      const incomeFooterEl = document.getElementById('incomeFooter');
+      incomeFooterEl.classList.toggle('show', showIncome);
+      if (showIncome) {
+        const total = Number(dailyStats?.totalAll || 0);
+        document.getElementById('incomeValue').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+      }
 
       document.getElementById('headerTitle').textContent = settings.title || 'Antrian main';
 

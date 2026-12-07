@@ -258,6 +258,31 @@
 
     .empty { text-align: center; padding: 28px 14px; color: #71717a; font-size: 13px; line-height: 1.5; }
 
+    .income-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #111114;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+    }
+
+    .income-main {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .income-title { font-size: 12px; color: #a1a1aa; font-weight: 600; }
+    .income-amount { font-size: 20px; font-weight: 800; color: #4ade80; font-variant-numeric: tabular-nums; }
+    .income-sub { font-size: 12px; color: #a1a1aa; }
+    .income-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
     .toast {
       position: fixed;
       bottom: 20px; right: 20px;
@@ -296,6 +321,20 @@
 
     <!-- TAB 1: ANTRIAN LIVE -->
     <div id="tab-live" class="tab-panel active">
+      <div class="income-bar">
+        <div class="income-main">
+          <div>
+            <div class="income-title">Pendapatan Hari Ini (<span id="dailyDate">-</span>)</div>
+            <div class="income-amount" id="dailyTotal">Rp 0</div>
+          </div>
+          <div class="income-sub" id="dailyBreakdown">0 donasi • VIP: 0 • Optes: 0 • HV: 0</div>
+        </div>
+        <div class="income-actions">
+          <button class="btn btn-ghost btn-sm" id="toggleIncomeObsBtn" onclick="toggleIncomeOnObs()">Tampil di OBS: ON</button>
+          <button class="btn btn-danger btn-sm" onclick="resetDaily()">Reset Harian</button>
+        </div>
+      </div>
+
       <div class="main-grid">
         <div class="card">
           <div class="section-head">
@@ -432,9 +471,13 @@
           <span>Tampilkan Badge Kuning (WS)</span>
           <input type="checkbox" id="setShowWs" />
         </div>
-        <div class="switch-row" style="margin-bottom:16px;">
+        <div class="switch-row">
           <span>Tampilkan Timer di Pemain "Sedang Main"</span>
           <input type="checkbox" id="setShowTimer" />
+        </div>
+        <div class="switch-row" style="margin-bottom:16px;">
+          <span>Tampilkan Total Pendapatan Hari Ini di Overlay</span>
+          <input type="checkbox" id="setShowDailyIncome" />
         </div>
 
         <button class="btn btn-next" onclick="saveSettings()">Simpan Pengaturan</button>
@@ -585,7 +628,8 @@
         maxOverlayRows: Number(document.getElementById('setMaxRows').value),
         requireGameId: document.getElementById('setRequireGameId').checked,
         showWsBadge: document.getElementById('setShowWs').checked,
-        showTimer: document.getElementById('setShowTimer').checked
+        showTimer: document.getElementById('setShowTimer').checked,
+        showDailyIncome: document.getElementById('setShowDailyIncome').checked
       });
       showToast('Pengaturan disimpan');
     }
@@ -600,6 +644,19 @@
       showToast(nextClosed ? 'Antrian ditutup (CLOSED)' : 'Antrian dibuka kembali');
     }
 
+    async function toggleIncomeOnObs() {
+      const nextVal = currentState?.settings?.showDailyIncome === false;
+      await postJson('/api/admin/settings', { showDailyIncome: nextVal });
+      document.getElementById('setShowDailyIncome').checked = nextVal;
+      showToast(nextVal ? 'Pendapatan harian tampil di OBS' : 'Pendapatan harian disembunyikan di OBS');
+    }
+
+    async function resetDaily() {
+      if (!confirm('Reset total pendapatan hari ini jadi Rp 0?')) return;
+      await postJson('/api/admin/reset-daily');
+      showToast('Pendapatan harian di-reset');
+    }
+
     let lastAdminSig = '';
     let loadedVersion = null;
 
@@ -612,13 +669,24 @@
         loadedVersion = state.appVersion;
       }
 
-      const sig = JSON.stringify({ settings: state.settings, queue: state.queue, logs: state.logs });
+      const sig = JSON.stringify({ settings: state.settings, queue: state.queue, logs: state.logs, dailyStats: state.dailyStats });
       if (sig === lastAdminSig) return;
       lastAdminSig = sig;
 
       currentState = state;
       document.getElementById('webhookUrlBox').value = `${location.origin}/api/webhook/sociabuzz${roomQuery}`;
       document.getElementById('totalCount').textContent = state.queue.length;
+
+      const ds = state.dailyStats || {};
+      document.getElementById('dailyDate').textContent = ds.dateWib || '-';
+      document.getElementById('dailyTotal').textContent = `Rp ${Number(ds.totalAll || 0).toLocaleString('id-ID')}`;
+      document.getElementById('dailyBreakdown').textContent =
+        `${ds.countAll || 0} donasi • VIP: ${ds.vipCount || 0} • Optes: ${ds.optesCount || 0} • HV: ${ds.hvCount || 0}`;
+
+      const showObs = state.settings?.showDailyIncome !== false;
+      const obsBtn = document.getElementById('toggleIncomeObsBtn');
+      obsBtn.textContent = showObs ? 'Tampil di OBS: ON' : 'Tampil di OBS: OFF';
+      obsBtn.className = showObs ? 'btn btn-next btn-sm' : 'btn btn-ghost btn-sm';
 
       const closeBtn = document.getElementById('closeToggleBtn');
       const isClosed = Boolean(state.settings?.isClosed);
@@ -642,6 +710,7 @@
         document.getElementById('setRequireGameId').checked = s.requireGameId !== false;
         document.getElementById('setShowWs').checked = Boolean(s.showWsBadge);
         document.getElementById('setShowTimer').checked = Boolean(s.showTimer);
+        document.getElementById('setShowDailyIncome').checked = s.showDailyIncome !== false;
         settingsLoaded = true;
       }
 

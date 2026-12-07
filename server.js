@@ -14,6 +14,7 @@ const DEFAULT_STATE = {
     wsLabel: 'WS 9',
     showWsBadge: true,
     showTimer: false,
+    showDailyIncome: true,
     minHvAmount: 15000,
     minOptesAmount: 20000,
     minVipAmount: 50000,
@@ -25,6 +26,23 @@ const DEFAULT_STATE = {
   queue: [],
   logs: []
 };
+
+function getTodayWib() {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function createEmptyDailyStats(dateWib = getTodayWib()) {
+  return {
+    dateWib,
+    totalAll: 0,
+    totalQueue: 0,
+    countAll: 0,
+    countQueue: 0,
+    hvCount: 0,
+    optesCount: 0,
+    vipCount: 0
+  };
+}
 
 const TIER_PRIORITY = {
   vip: 0,
@@ -45,16 +63,40 @@ function loadState() {
       if (savedSettings.minRegularAmount !== undefined && savedSettings.minOptesAmount === undefined) {
         savedSettings.minOptesAmount = savedSettings.minRegularAmount;
       }
+      const today = getTodayWib();
+      const daily = parsed.dailyStats && parsed.dailyStats.dateWib === today
+        ? { ...createEmptyDailyStats(today), ...parsed.dailyStats }
+        : createEmptyDailyStats(today);
       return {
         settings: { ...DEFAULT_STATE.settings, ...savedSettings },
         queue: Array.isArray(parsed.queue) ? parsed.queue.map(normalizeEntryTier) : [],
-        logs: Array.isArray(parsed.logs) ? parsed.logs : []
+        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+        dailyStats: daily
       };
     }
   } catch (err) {
     console.error('Gagal membaca data.json, pakai default:', err.message);
   }
-  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), dailyStats: createEmptyDailyStats() };
+}
+
+function ensureTodayStats() {
+  const today = getTodayWib();
+  if (!state.dailyStats || state.dailyStats.dateWib !== today) {
+    state.dailyStats = createEmptyDailyStats(today);
+  }
+}
+
+function recordDailyIncome(numericAmount, queueTier) {
+  ensureTodayStats();
+  if (numericAmount <= 0) return;
+  state.dailyStats.totalAll += numericAmount;
+  state.dailyStats.countAll += 1;
+  if (queueTier === 'vip' || queueTier === 'optes' || queueTier === 'hv') {
+    state.dailyStats.totalQueue += numericAmount;
+    state.dailyStats.countQueue += 1;
+    state.dailyStats[`${queueTier}Count`] = (state.dailyStats[`${queueTier}Count`] || 0) + 1;
+  }
 }
 
 function normalizeEntryTier(entry) {
@@ -89,13 +131,15 @@ function broadcastState() {
 }
 
 function getPublicState() {
+  ensureTodayStats();
   return {
     settings: {
       ...state.settings,
       hasWebhookToken: Boolean(state.settings.webhookToken)
     },
     queue: sortQueue(state.queue),
-    logs: state.logs.slice(0, 30)
+    logs: state.logs.slice(0, 30),
+    dailyStats: state.dailyStats
   };
 }
 
@@ -201,7 +245,16 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
   const numericAmount = parseAmount(amount);
   const { minHvAmount } = state.settings;
 
+  if (transactionId) {
+    const duplicate = state.queue.some((q) => q.transactionId === transactionId) ||
+      state.logs.some((l) => l.transactionId === transactionId && l.accepted);
+    if (duplicate) {
+      return { accepted: false, reason: 'Transaksi duplikat (sudah masuk sebelumnya)' };
+    }
+  }
+
   if (state.settings.isClosed) {
+    if (source === 'sociabuzz') recordDailyIncome(numericAmount, null);
     addLog({
       source,
       transactionId: transactionId || null,
@@ -217,16 +270,9 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
     return { accepted: false, reason: 'Antrian sedang ditutup (CLOSED)' };
   }
 
-  if (transactionId) {
-    const duplicate = state.queue.some((q) => q.transactionId === transactionId) ||
-      state.logs.some((l) => l.transactionId === transactionId && l.accepted);
-    if (duplicate) {
-      return { accepted: false, reason: 'Transaksi duplikat (sudah masuk sebelumnya)' };
-    }
-  }
-
   const tier = resolveTier(numericAmount);
   if (!tier) {
+    if (source === 'sociabuzz') recordDailyIncome(numericAmount, null);
     addLog({
       source,
       transactionId: transactionId || null,
@@ -247,6 +293,7 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
 
   const parsed = parseDonationMessage(message);
   if (state.settings.requireGameId && !parsed.gameId) {
+    if (source === 'sociabuzz') recordDailyIncome(numericAmount, null);
     addLog({
       source,
       transactionId: transactionId || null,
@@ -264,6 +311,8 @@ function enqueueDonation({ supporter, amount, message, transactionId, source }) 
       reason: 'Tidak ada ID Game di pesan — dianggap donasi biasa (tidak masuk antrian)'
     };
   }
+
+  if (source === 'sociabuzz') recordDailyIncome(numericAmount, tier);
 
   const now = Date.now();
   const hasPlaying = state.queue.some((item) => item.status === 'playing');
@@ -608,6 +657,7 @@ const server = http.createServer(async (req, res) => {
         if (typeof body.wsLabel === 'string') s.wsLabel = body.wsLabel.trim();
         if (typeof body.showWsBadge === 'boolean') s.showWsBadge = body.showWsBadge;
         if (typeof body.showTimer === 'boolean') s.showTimer = body.showTimer;
+        if (typeof body.showDailyIncome === 'boolean') s.showDailyIncome = body.showDailyIncome;
         if (body.minHvAmount !== undefined) s.minHvAmount = Math.max(1000, parseAmount(body.minHvAmount));
         if (body.minOptesAmount !== undefined) s.minOptesAmount = Math.max(s.minHvAmount, parseAmount(body.minOptesAmount));
         if (body.minVipAmount !== undefined) s.minVipAmount = Math.max(s.minOptesAmount, parseAmount(body.minVipAmount));
@@ -637,6 +687,13 @@ const server = http.createServer(async (req, res) => {
         saveState();
         broadcastState();
         return sendJson(res, 200, { ok: true });
+      }
+
+      if (pathname === '/api/admin/reset-daily') {
+        state.dailyStats = createEmptyDailyStats(getTodayWib());
+        saveState();
+        broadcastState();
+        return sendJson(res, 200, { ok: true, dailyStats: state.dailyStats });
       }
 
       return sendJson(res, 404, { ok: false, error: 'Endpoint admin tidak ditemukan' });

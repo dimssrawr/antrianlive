@@ -1,12 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 
-const APP_VERSION = "20261129-3";
+const APP_VERSION = "20261207-1";
 
 const DEFAULT_SETTINGS = {
   title: "Antrian main",
   wsLabel: "WS 9",
   showWsBadge: true,
   showTimer: false,
+  showDailyIncome: true,
   minHvAmount: 15000,
   minOptesAmount: 20000,
   minVipAmount: 50000,
@@ -15,6 +16,23 @@ const DEFAULT_SETTINGS = {
   isClosed: false,
   webhookToken: ""
 };
+
+function getTodayWib() {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function createEmptyDailyStats(dateWib = getTodayWib()) {
+  return {
+    dateWib,
+    totalAll: 0,
+    totalQueue: 0,
+    countAll: 0,
+    countQueue: 0,
+    hvCount: 0,
+    optesCount: 0,
+    vipCount: 0
+  };
+}
 
 const TIER_PRIORITY = { vip: 0, optes: 1, hv: 2 };
 
@@ -139,14 +157,19 @@ export class QueueRoom extends DurableObject {
   }
 
   loadState() {
+    const today = getTodayWib();
     const rows = [...this.ctx.storage.sql.exec("SELECT value FROM kv_state WHERE key = 'app'")];
     if (rows.length > 0) {
       try {
         const parsed = JSON.parse(rows[0].value);
+        const daily = parsed.dailyStats && parsed.dailyStats.dateWib === today
+          ? { ...createEmptyDailyStats(today), ...parsed.dailyStats }
+          : createEmptyDailyStats(today);
         return {
           settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
           queue: Array.isArray(parsed.queue) ? parsed.queue : [],
-          logs: Array.isArray(parsed.logs) ? parsed.logs : []
+          logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+          dailyStats: daily
         };
       } catch {
         // fallback ke default
@@ -155,11 +178,32 @@ export class QueueRoom extends DurableObject {
     return {
       settings: { ...DEFAULT_SETTINGS },
       queue: [],
-      logs: []
+      logs: [],
+      dailyStats: createEmptyDailyStats(today)
     };
   }
 
+  ensureTodayStats(state) {
+    const today = getTodayWib();
+    if (!state.dailyStats || state.dailyStats.dateWib !== today) {
+      state.dailyStats = createEmptyDailyStats(today);
+    }
+  }
+
+  recordDailyIncome(state, numericAmount, queueTier) {
+    this.ensureTodayStats(state);
+    if (numericAmount <= 0) return;
+    state.dailyStats.totalAll += numericAmount;
+    state.dailyStats.countAll += 1;
+    if (queueTier === "vip" || queueTier === "optes" || queueTier === "hv") {
+      state.dailyStats.totalQueue += numericAmount;
+      state.dailyStats.countQueue += 1;
+      state.dailyStats[`${queueTier}Count`] = (state.dailyStats[`${queueTier}Count`] || 0) + 1;
+    }
+  }
+
   saveState(state) {
+    this.ensureTodayStats(state);
     state.queue = sortQueue(state.queue);
     if (state.queue.length > 0 && !state.queue.some((item) => item.status === "playing")) {
       state.queue[0].status = "playing";
@@ -173,6 +217,7 @@ export class QueueRoom extends DurableObject {
   }
 
   getPublicState(state) {
+    this.ensureTodayStats(state);
     return {
       appVersion: APP_VERSION,
       settings: {
@@ -180,7 +225,8 @@ export class QueueRoom extends DurableObject {
         hasWebhookToken: Boolean(state.settings.webhookToken)
       },
       queue: sortQueue(state.queue),
-      logs: state.logs.slice(0, 30)
+      logs: state.logs.slice(0, 30),
+      dailyStats: state.dailyStats
     };
   }
 
@@ -202,24 +248,6 @@ export class QueueRoom extends DurableObject {
 
   enqueueDonation(state, { supporter, amount, message, transactionId, source }) {
     const numericAmount = parseAmount(amount);
-
-    if (state.settings.isClosed) {
-      state.logs.unshift({
-        id: crypto.randomUUID(),
-        timestamp: Date.now(),
-        source,
-        transactionId: transactionId || null,
-        supporter: String(supporter || "Anonim"),
-        amount: numericAmount,
-        message: String(message || ""),
-        accepted: false,
-        tier: "closed",
-        note: "Antrian sedang CLOSED — donasi tidak masuk antrian"
-      });
-      state.logs = state.logs.slice(0, 50);
-      this.saveState(state);
-      return { accepted: false, reason: "Antrian sedang ditutup (CLOSED)" };
-    }
 
     if (transactionId) {
       const duplicate =
@@ -244,8 +272,28 @@ export class QueueRoom extends DurableObject {
       }
     }
 
+    if (state.settings.isClosed) {
+      if (source === "sociabuzz") this.recordDailyIncome(state, numericAmount, null);
+      state.logs.unshift({
+        id: crypto.randomUUID(),
+        timestamp: Date.now(),
+        source,
+        transactionId: transactionId || null,
+        supporter: String(supporter || "Anonim"),
+        amount: numericAmount,
+        message: String(message || ""),
+        accepted: false,
+        tier: "closed",
+        note: "Antrian sedang CLOSED — donasi tidak masuk antrian"
+      });
+      state.logs = state.logs.slice(0, 50);
+      this.saveState(state);
+      return { accepted: false, reason: "Antrian sedang ditutup (CLOSED)" };
+    }
+
     const tier = this.resolveTier(numericAmount, state.settings);
     if (!tier) {
+      if (source === "sociabuzz") this.recordDailyIncome(state, numericAmount, null);
       state.logs.unshift({
         id: crypto.randomUUID(),
         timestamp: Date.now(),
@@ -268,6 +316,7 @@ export class QueueRoom extends DurableObject {
 
     const parsed = parseDonationMessage(message);
     if (state.settings.requireGameId && !parsed.gameId) {
+      if (source === "sociabuzz") this.recordDailyIncome(state, numericAmount, null);
       state.logs.unshift({
         id: crypto.randomUUID(),
         timestamp: Date.now(),
@@ -287,6 +336,8 @@ export class QueueRoom extends DurableObject {
         reason: "Tidak ada ID Game di pesan — dianggap donasi biasa (tidak masuk antrian)"
       };
     }
+
+    if (source === "sociabuzz") this.recordDailyIncome(state, numericAmount, tier);
 
     const now = Date.now();
     const hasPlaying = state.queue.some((item) => item.status === "playing");
@@ -556,6 +607,7 @@ export class QueueRoom extends DurableObject {
           if (typeof body.wsLabel === "string") s.wsLabel = body.wsLabel.trim();
           if (typeof body.showWsBadge === "boolean") s.showWsBadge = body.showWsBadge;
           if (typeof body.showTimer === "boolean") s.showTimer = body.showTimer;
+          if (typeof body.showDailyIncome === "boolean") s.showDailyIncome = body.showDailyIncome;
           if (body.minHvAmount !== undefined) s.minHvAmount = Math.max(1000, parseAmount(body.minHvAmount));
           if (body.minOptesAmount !== undefined) s.minOptesAmount = Math.max(s.minHvAmount, parseAmount(body.minOptesAmount));
           if (body.minVipAmount !== undefined) s.minVipAmount = Math.max(s.minOptesAmount, parseAmount(body.minVipAmount));
@@ -582,6 +634,12 @@ export class QueueRoom extends DurableObject {
           state.logs = [];
           this.saveState(state);
           return jsonResponse({ ok: true });
+        }
+
+        if (pathname === "/api/admin/reset-daily") {
+          state.dailyStats = createEmptyDailyStats(getTodayWib());
+          this.saveState(state);
+          return jsonResponse({ ok: true, dailyStats: state.dailyStats });
         }
 
         return jsonResponse({ ok: false, error: "Endpoint admin tidak ditemukan" }, 404);
